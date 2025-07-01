@@ -106,6 +106,7 @@ sourceSets {
 
         resources {
             srcDir specDir
+            exclude "**/swagger/"
         }
     }
 }

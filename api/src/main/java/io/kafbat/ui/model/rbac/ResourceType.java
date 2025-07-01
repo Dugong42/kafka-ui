@@ -6,6 +6,7 @@ import io.kafbat.ui.model.rbac.permission.AuditAction;
 import io.kafbat.ui.model.rbac.permission.ClientQuotaAction;
 import io.kafbat.ui.model.rbac.permission.ClusterConfigAction;
 import io.kafbat.ui.model.rbac.permission.ConnectAction;
+import io.kafbat.ui.model.rbac.permission.ConnectorAction;
 import io.kafbat.ui.model.rbac.permission.ConsumerGroupAction;
 import io.kafbat.ui.model.rbac.permission.KsqlAction;
 import io.kafbat.ui.model.rbac.permission.PermissibleAction;
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.EnumUtils;
 
-public enum Resource {
+public enum ResourceType {
 
   APPLICATIONCONFIG(ApplicationConfigAction.values()),
 
@@ -30,6 +31,8 @@ public enum Resource {
 
   CONNECT(ConnectAction.values()),
 
+  CONNECTOR(ConnectorAction.values()),
+
   KSQL(KsqlAction.values()),
 
   ACL(AclAction.values()),
@@ -40,7 +43,7 @@ public enum Resource {
 
   private final List<PermissibleAction> actions;
 
-  Resource(PermissibleAction[] actions) {
+  ResourceType(PermissibleAction[] actions) {
     this.actions = List.of(actions);
   }
 
@@ -49,8 +52,8 @@ public enum Resource {
   }
 
   @Nullable
-  public static Resource fromString(String name) {
-    return EnumUtils.getEnum(Resource.class, name);
+  public static ResourceType fromString(String name) {
+    return EnumUtils.getEnum(ResourceType.class, name);
   }
 
   public List<PermissibleAction> parseActionsWithDependantsUnnest(List<String> actionsToParse) {

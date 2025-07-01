@@ -3,8 +3,8 @@ package io.kafbat.ui.controller;
 import static io.kafbat.ui.model.ConnectorActionDTO.RESTART;
 import static io.kafbat.ui.model.ConnectorActionDTO.RESTART_ALL_TASKS;
 import static io.kafbat.ui.model.ConnectorActionDTO.RESTART_FAILED_TASKS;
-import static io.kafbat.ui.model.rbac.permission.ConnectAction.RESET_OFFSETS;
-import static io.kafbat.ui.model.rbac.permission.ConnectAction.VIEW;
+import static io.kafbat.ui.model.rbac.permission.ConnectorAction.RESET_OFFSETS;
+import static io.kafbat.ui.model.rbac.permission.ConnectorAction.VIEW;
 
 import io.kafbat.ui.api.KafkaConnectApi;
 import io.kafbat.ui.model.ConnectDTO;
@@ -19,6 +19,7 @@ import io.kafbat.ui.model.SortOrderDTO;
 import io.kafbat.ui.model.TaskDTO;
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.permission.ConnectAction;
+import io.kafbat.ui.model.rbac.permission.ConnectorAction;
 import io.kafbat.ui.service.KafkaConnectService;
 import io.kafbat.ui.service.mcp.McpTool;
 import java.util.Comparator;
@@ -37,25 +38,29 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 @Slf4j
 public class KafkaConnectController extends AbstractController implements KafkaConnectApi, McpTool {
-  private static final Set<ConnectorActionDTO> RESTART_ACTIONS
-      = Set.of(RESTART, RESTART_FAILED_TASKS, RESTART_ALL_TASKS);
+  private static final Set<ConnectorActionDTO> RESTART_ACTIONS = Set.of(RESTART, RESTART_FAILED_TASKS,
+      RESTART_ALL_TASKS);
   private static final String CONNECTOR_NAME = "connectorName";
 
   private final KafkaConnectService kafkaConnectService;
 
-  @Override
   public Mono<ResponseEntity<Flux<ConnectDTO>>> getConnects(String clusterName,
-                                                            ServerWebExchange exchange) {
+      ServerWebExchange exchange) {
 
     Flux<ConnectDTO> availableConnects = kafkaConnectService.getConnects(getCluster(clusterName))
-        .filterWhen(dto -> accessControlService.isConnectAccessible(dto, clusterName));
+        .filterWhen(dto -> accessControlService.isConnectAccessible(dto.getName(), clusterName));
 
     return Mono.just(ResponseEntity.ok(availableConnects));
   }
 
-  @Override
+  //TODO: Remove unused method?
   public Mono<ResponseEntity<Flux<String>>> getConnectors(String clusterName, String connectName,
-                                                          ServerWebExchange exchange) {
+      ServerWebExchange exchange) {
+
+    // TODO: test this
+    Flux<String> connectors = kafkaConnectService.getConnectorNames(getCluster(clusterName), connectName)
+        .filterWhen(
+            connector -> accessControlService.isConnectorAccessible(connector, connectName, clusterName));
 
     var context = AccessContext.builder()
         .cluster(clusterName)
@@ -63,63 +68,60 @@ public class KafkaConnectController extends AbstractController implements KafkaC
         .operationName("getConnectors")
         .build();
 
-    return validateAccess(context)
-        .thenReturn(ResponseEntity.ok(kafkaConnectService.getConnectorNames(getCluster(clusterName), connectName)))
+    return Mono.just(ResponseEntity.ok(connectors))
         .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<ConnectorDTO>> createConnector(String clusterName, String connectName,
-                                                            @Valid Mono<NewConnectorDTO> connector,
-                                                            ServerWebExchange exchange) {
+      @Valid Mono<NewConnectorDTO> connector,
+      ServerWebExchange exchange) {
 
-    var context = AccessContext.builder()
-        .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.CREATE)
-        .operationName("createConnector")
-        .build();
+    return connector.flatMap(connectorDto -> {
+        var context = AccessContext.builder()
+            .cluster(clusterName)
+            .connectorActions(connectorDto.getName() ,connectName, ConnectorAction.CREATE)
+            .operationName("createConnector")
+            .build();
 
-    return validateAccess(context).then(
-        kafkaConnectService.createConnector(getCluster(clusterName), connectName, connector)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+        return validateAccess(context).then(
+            kafkaConnectService.createConnector(getCluster(clusterName), connectName, connector)
+                .map(ResponseEntity::ok))
+            .doOnEach(sig -> audit(context, sig));
+    });
   }
 
-  @Override
   public Mono<ResponseEntity<ConnectorDTO>> getConnector(String clusterName, String connectName,
-                                                         String connectorName,
-                                                         ServerWebExchange exchange) {
+      String connectorName,
+      ServerWebExchange exchange) {
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.VIEW)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW)
         .operationName("getConnector")
         .build();
 
     return validateAccess(context).then(
         kafkaConnectService.getConnector(getCluster(clusterName), connectName, connectorName)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+            .map(ResponseEntity::ok))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<Void>> deleteConnector(String clusterName, String connectName,
-                                                    String connectorName,
-                                                    ServerWebExchange exchange) {
+      String connectorName,
+      ServerWebExchange exchange) {
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.DELETE)
+        .connectorActions(connectorName, connectName, ConnectorAction.DELETE)
         .operationName("deleteConnector")
         .operationParams(Map.of(CONNECTOR_NAME, connectName))
         .build();
 
     return validateAccess(context).then(
         kafkaConnectService.deleteConnector(getCluster(clusterName), connectName, connectorName)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+            .map(ResponseEntity::ok))
+        .doOnEach(sig -> audit(context, sig));
   }
-
 
   @Override
   public Mono<ResponseEntity<Flux<FullConnectorInfoDTO>>> getAllConnectors(
@@ -127,8 +129,7 @@ public class KafkaConnectController extends AbstractController implements KafkaC
       String search,
       ConnectorColumnsToSortDTO orderBy,
       SortOrderDTO sortOrder,
-      ServerWebExchange exchange
-  ) {
+      ServerWebExchange exchange) {
     var context = AccessContext.builder()
         .cluster(clusterName)
         .operationName("getAllConnectors")
@@ -139,67 +140,65 @@ public class KafkaConnectController extends AbstractController implements KafkaC
         : getConnectorsComparator(orderBy).reversed();
 
     Flux<FullConnectorInfoDTO> job = kafkaConnectService.getAllConnectors(getCluster(clusterName), search)
-        .filterWhen(dto -> accessControlService.isConnectAccessible(dto.getConnect(), clusterName))
+        .filterWhen(dto -> accessControlService.isConnectorAccessible(dto.getName(), dto.getConnect(), clusterName))
         .sort(comparator);
 
     return Mono.just(ResponseEntity.ok(job))
         .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<Map<String, Object>>> getConnectorConfig(String clusterName,
-                                                                      String connectName,
-                                                                      String connectorName,
-                                                                      ServerWebExchange exchange) {
+      String connectName,
+      String connectorName,
+      ServerWebExchange exchange) {
 
-    var context = AccessContext.builder()
+    AccessContext context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.VIEW)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW)
         .operationName("getConnectorConfig")
         .build();
 
     return validateAccess(context).then(
         kafkaConnectService
             .getConnectorConfig(getCluster(clusterName), connectName, connectorName)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+            .map(ResponseEntity::ok))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<ConnectorDTO>> setConnectorConfig(String clusterName, String connectName,
-                                                               String connectorName,
-                                                               Mono<Map<String, Object>> requestBody,
-                                                               ServerWebExchange exchange) {
+      String connectorName,
+      Mono<Map<String, Object>> requestBody,
+      ServerWebExchange exchange) {
 
-    var context = AccessContext.builder()
+    AccessContext context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.VIEW, ConnectAction.EDIT)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW, ConnectorAction.EDIT)
         .operationName("setConnectorConfig")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();
 
     return validateAccess(context).then(
-            kafkaConnectService
-                .setConnectorConfig(getCluster(clusterName), connectName, connectorName, requestBody)
-                .map(ResponseEntity::ok))
+        kafkaConnectService
+            .setConnectorConfig(getCluster(clusterName), connectName, connectorName, requestBody)
+            .map(ResponseEntity::ok))
         .doOnEach(sig -> audit(context, sig));
   }
 
   @Override
   public Mono<ResponseEntity<Void>> updateConnectorState(String clusterName, String connectName,
-                                                         String connectorName,
-                                                         ConnectorActionDTO action,
-                                                         ServerWebExchange exchange) {
-    ConnectAction[] connectActions;
+      String connectorName,
+      ConnectorActionDTO action,
+      ServerWebExchange exchange) {
+    ConnectorAction[] connectorActions;
     if (RESTART_ACTIONS.contains(action)) {
-      connectActions = new ConnectAction[] {ConnectAction.VIEW, ConnectAction.RESTART};
+      connectorActions = new ConnectorAction[] { ConnectorAction.VIEW, ConnectorAction.RESTART };
     } else {
-      connectActions = new ConnectAction[] {ConnectAction.VIEW, ConnectAction.EDIT};
+      connectorActions = new ConnectorAction[] { ConnectorAction.VIEW, ConnectorAction.EDIT };
     }
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, connectActions)
+        .connectorActions(connectorName, connectName, connectorActions)
         .operationName("updateConnectorState")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();
@@ -207,18 +206,17 @@ public class KafkaConnectController extends AbstractController implements KafkaC
     return validateAccess(context).then(
         kafkaConnectService
             .updateConnectorState(getCluster(clusterName), connectName, connectorName, action)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+            .map(ResponseEntity::ok))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<Flux<TaskDTO>>> getConnectorTasks(String clusterName,
-                                                               String connectName,
-                                                               String connectorName,
-                                                               ServerWebExchange exchange) {
+      String connectName,
+      String connectorName,
+      ServerWebExchange exchange) {
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.VIEW)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW)
         .operationName("getConnectorTasks")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();
@@ -226,18 +224,17 @@ public class KafkaConnectController extends AbstractController implements KafkaC
     return validateAccess(context).thenReturn(
         ResponseEntity
             .ok(kafkaConnectService
-                .getConnectorTasks(getCluster(clusterName), connectName, connectorName))
-    ).doOnEach(sig -> audit(context, sig));
+                .getConnectorTasks(getCluster(clusterName), connectName, connectorName)))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<Void>> restartConnectorTask(String clusterName, String connectName,
-                                                         String connectorName, Integer taskId,
-                                                         ServerWebExchange exchange) {
+      String connectorName, Integer taskId,
+      ServerWebExchange exchange) {
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.VIEW, ConnectAction.RESTART)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW, ConnectorAction.RESTART)
         .operationName("restartConnectorTask")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();
@@ -245,11 +242,10 @@ public class KafkaConnectController extends AbstractController implements KafkaC
     return validateAccess(context).then(
         kafkaConnectService
             .restartConnectorTask(getCluster(clusterName), connectName, connectorName, taskId)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+            .map(ResponseEntity::ok))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<Flux<ConnectorPluginDTO>>> getConnectorPlugins(
       String clusterName, String connectName, ServerWebExchange exchange) {
 
@@ -262,11 +258,10 @@ public class KafkaConnectController extends AbstractController implements KafkaC
     return validateAccess(context).then(
         Mono.just(
             ResponseEntity.ok(
-                kafkaConnectService.getConnectorPlugins(getCluster(clusterName), connectName)))
-    ).doOnEach(sig -> audit(context, sig));
+                kafkaConnectService.getConnectorPlugins(getCluster(clusterName), connectName))))
+        .doOnEach(sig -> audit(context, sig));
   }
 
-  @Override
   public Mono<ResponseEntity<ConnectorPluginConfigValidationResponseDTO>> validateConnectorPluginConfig(
       String clusterName, String connectName, String pluginName, @Valid Mono<Map<String, Object>> requestBody,
       ServerWebExchange exchange) {
@@ -289,14 +284,13 @@ public class KafkaConnectController extends AbstractController implements KafkaC
     };
   }
 
-  @Override
   public Mono<ResponseEntity<Void>> resetConnectorOffsets(String clusterName, String connectName,
       String connectorName,
       ServerWebExchange exchange) {
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectActions(connectName, VIEW, RESET_OFFSETS)
+        .connectorActions(connectorName, connectName, VIEW, RESET_OFFSETS)
         .operationName("resetConnectorOffsets")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();

@@ -7,54 +7,52 @@ import io.kafbat.ui.model.ActionDTO;
 import io.kafbat.ui.model.rbac.permission.PermissibleAction;
 import java.util.List;
 import java.util.regex.Pattern;
-import javax.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 
 @Getter
-@ToString
-@EqualsAndHashCode
-public class Permission {
-
-  Resource resource;
+@Setter
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = true)
+public class Permission extends ResourceSelector {
 
   List<String> actions;
-  transient List<PermissibleAction> parsedActions; //includes all dependant actions
+  transient List<PermissibleAction> parsedActions; // includes all dependant actions
 
-  @Nullable
-  String value;
-  @Nullable
-  transient Pattern compiledValuePattern;
-
-  @SuppressWarnings("unused")
-  public void setResource(String resource) {
-    this.resource = Resource.fromString(resource.toUpperCase());
+  public void setResource(String resourceType) {
+    this.resourceType = ResourceType.fromString(resourceType.toUpperCase());
   }
 
-  @SuppressWarnings("unused")
-  public void setValue(@Nullable String value) {
-    this.value = value;
+  public String getResource() {
+    return this.resourceType.toString();
   }
 
-  @SuppressWarnings("unused")
-  public void setActions(List<String> actions) {
-    this.actions = actions;
-  }
-
+  @Override
   public void validate() {
-    Preconditions.checkNotNull(resource, "resource cannot be null");
-    Preconditions.checkArgument(isNotEmpty(actions), "Actions list for %s can't be null or empty", resource);
+    Preconditions.checkNotNull(resourceType, "resource cannot be null");
+    Preconditions.checkArgument(isNotEmpty(actions), "Actions list for %s can't be null or empty", resourceType);
+
+    if (parent != null) {
+      parent.validate();
+    }
   }
 
+  @Override
   public void transform() {
     if (value != null) {
-      this.compiledValuePattern = Pattern.compile(value);
+      compiledValuePattern = Pattern.compile(value);
     }
+    
+    if (parent != null) {
+      parent.transform();
+    }
+
     if (actions.stream().anyMatch(ActionDTO.ALL.name()::equalsIgnoreCase)) {
-      this.parsedActions = resource.allActions();
+      parsedActions = resourceType.allActions();
     } else {
-      this.parsedActions = resource.parseActionsWithDependantsUnnest(actions);
+      parsedActions = resourceType.parseActionsWithDependantsUnnest(actions);
     }
   }
 

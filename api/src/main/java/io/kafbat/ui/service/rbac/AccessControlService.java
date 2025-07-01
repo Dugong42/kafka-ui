@@ -4,13 +4,15 @@ import io.kafbat.ui.config.auth.AuthenticatedUser;
 import io.kafbat.ui.config.auth.RbacUser;
 import io.kafbat.ui.config.auth.RoleBasedAccessControlProperties;
 import io.kafbat.ui.model.ClusterDTO;
-import io.kafbat.ui.model.ConnectDTO;
 import io.kafbat.ui.model.InternalTopic;
 import io.kafbat.ui.model.rbac.AccessContext;
+import io.kafbat.ui.model.rbac.AccessContext.ResourceParent;
 import io.kafbat.ui.model.rbac.Permission;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.Subject;
 import io.kafbat.ui.model.rbac.permission.ConnectAction;
+import io.kafbat.ui.model.rbac.permission.ConnectorAction;
 import io.kafbat.ui.model.rbac.permission.ConsumerGroupAction;
 import io.kafbat.ui.model.rbac.permission.SchemaAction;
 import io.kafbat.ui.model.rbac.permission.TopicAction;
@@ -180,15 +182,31 @@ public class AccessControlService {
     );
   }
 
-  public Mono<Boolean> isConnectAccessible(ConnectDTO dto, String clusterName) {
-    return isConnectAccessible(dto.getName(), clusterName);
+  public Mono<Boolean> isConnectAccessible(String connectName, String clusterName) {
+    return Mono.zip(
+        isAccessible(
+            AccessContext.builder()
+                .cluster(clusterName)
+                .connectActions(connectName, ConnectAction.VIEW)
+                .build()),
+        isAnyChildConnectorAccessible(connectName, clusterName),
+        (connectAccessible, connectorAccessible) -> connectAccessible || connectorAccessible);
   }
 
-  public Mono<Boolean> isConnectAccessible(String connectName, String clusterName) {
+  private Mono<Boolean> isAnyChildConnectorAccessible(String connectName, String clusterName) {
+    return getUser().map(user -> getUserPermissions(user, clusterName).stream()
+        .anyMatch(permission -> {
+          var parent = permission.getParent();
+          return permission.getResourceType() == ResourceType.CONNECTOR
+              && (parent == null || parent.matches(new ResourceParent(connectName, ResourceType.CONNECT)));
+        }));
+  }
+
+  public Mono<Boolean> isConnectorAccessible(String connectorName, String connectName, String clusterName) {
     return isAccessible(
         AccessContext.builder()
             .cluster(clusterName)
-            .connectActions(connectName, ConnectAction.VIEW)
+            .connectorActions(connectorName, connectName, ConnectorAction.VIEW)
             .build()
     );
   }

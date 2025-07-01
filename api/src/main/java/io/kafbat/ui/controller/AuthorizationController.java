@@ -62,7 +62,7 @@ public class AuthorizationController implements AuthorizationApi {
         .stream()
         .map(permission ->  new UserPermissionDTO()
             .clusters(clusters)
-            .resource(ResourceTypeDTO.fromValue(permission.getResource().toString().toUpperCase()))
+            .resource(ResourceTypeDTO.fromValue(permission.getResourceType().toString().toUpperCase()))
             .value(permission.getValue())
             .actions(permission.getParsedActions()
                 .stream()

@@ -9,6 +9,7 @@ import io.kafbat.ui.model.rbac.permission.AuditAction;
 import io.kafbat.ui.model.rbac.permission.ClientQuotaAction;
 import io.kafbat.ui.model.rbac.permission.ClusterConfigAction;
 import io.kafbat.ui.model.rbac.permission.ConnectAction;
+import io.kafbat.ui.model.rbac.permission.ConnectorAction;
 import io.kafbat.ui.model.rbac.permission.ConsumerGroupAction;
 import io.kafbat.ui.model.rbac.permission.KsqlAction;
 import io.kafbat.ui.model.rbac.permission.PermissibleAction;
@@ -19,41 +20,93 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 
 public record AccessContext(String cluster,
-                            List<ResourceAccess> accessedResources,
-                            String operationName,
-                            @Nullable Object operationParams) {
+    List<ResourceAccess> accessedResources,
+    String operationName,
+    @Nullable Object operationParams) {
 
-  public interface ResourceAccess {
+  public interface Resource {
+    String name();
+
+    ResourceType resourceType();
+
+    Resource parent();
+
+    String path();
+  }
+
+  public interface ResourceAccess extends Resource {
     // will be used for audit, should be serializable via json object mapper
     @Nullable
     Object resourceId();
 
-    Resource resourceType();
+    ResourceType resourceType();
 
     Collection<PermissibleAction> requestedActions();
 
     boolean isAccessible(List<Permission> userPermissions);
+
+  }
+
+  private static Set<PermissibleAction> allowedActions(Resource resource, List<Permission> userPermissions) {
+    Set<PermissibleAction> allowedActions = userPermissions.stream()
+        .filter(permission -> permission.matches(resource))
+        .flatMap(p -> p.getParsedActions().stream())
+        .collect(Collectors.toSet());
+
+    // inherit permissions from ancestors
+    if (resource.parent() != null) {
+      allowedActions.addAll(allowedActions(resource.parent(), userPermissions));
+    }
+    return allowedActions;
+  }
+
+  public record ResourceParent(String name, ResourceType resourceType, Resource parent) implements Resource {
+
+    public ResourceParent(String name, ResourceType resourceType, Resource parent) {
+      this.name = name;
+      this.resourceType = resourceType;
+      this.parent = parent;
+    }
+
+    public ResourceParent(String name, ResourceType resourceType) {
+      this(name, resourceType, null);
+    }
+
+    // TODO: maybe include the parent path in the resourceId, or simply toString the parent
+    public String path() {
+      String parentsRef = parent != null ? parent.path() + "." : "";
+      return String.format("%s%s[%s]", parentsRef, resourceType, name);
+    }
+
   }
 
   record SingleResourceAccess(@Nullable String name,
-                              Resource resourceType,
-                              Collection<PermissibleAction> requestedActions) implements ResourceAccess {
+      ResourceType resourceType,
+      Collection<PermissibleAction> requestedActions,
+      @Nullable ResourceParent parent) implements ResourceAccess {
 
     SingleResourceAccess(@Nullable String name,
-                         Resource resourceType,
-                         Collection<PermissibleAction> requestedActions) {
+        ResourceType resourceType,
+        Collection<PermissibleAction> requestedActions,
+        @Nullable ResourceParent parent) {
       Preconditions.checkArgument(!requestedActions.isEmpty(), "actions not present");
       this.name = name;
       this.resourceType = resourceType;
       this.requestedActions = requestedActions;
+      this.parent = parent;
     }
 
-    SingleResourceAccess(Resource type, List<PermissibleAction> requestedActions) {
-      this(null, type, requestedActions);
+    SingleResourceAccess(ResourceType type, List<PermissibleAction> requestedActions) {
+      this(null, type, requestedActions, null);
+    }
+
+    SingleResourceAccess(@Nullable String name, ResourceType type, List<PermissibleAction> requestedActions) {
+      this(name, type, requestedActions, null);
     }
 
     @Override
@@ -62,22 +115,13 @@ public record AccessContext(String cluster,
     }
 
     @Override
-    public boolean isAccessible(List<Permission> userPermissions) throws AccessDeniedException {
-      var allowedActions = userPermissions.stream()
-          .filter(permission -> permission.getResource() == resourceType)
-          .filter(permission -> {
-            if (name == null && permission.getCompiledValuePattern() == null) {
-              return true;
-            }
-            if (permission.getCompiledValuePattern() != null && name != null) {
-              return permission.getCompiledValuePattern().matcher(name).matches();
-            }
-            return false;
-          })
-          .flatMap(p -> p.getParsedActions().stream())
-          .collect(Collectors.toSet());
+    public String path() {
+      return parent == null ? "" : parent.path();
+    }
 
-      return allowedActions.containsAll(requestedActions);
+    @Override
+    public boolean isAccessible(List<Permission> userPermissions) throws AccessDeniedException {
+      return AccessContext.allowedActions(this, userPermissions).containsAll(requestedActions);
     }
   }
 
@@ -106,57 +150,63 @@ public record AccessContext(String cluster,
     }
 
     public AccessContextBuilder applicationConfigActions(ApplicationConfigAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.APPLICATIONCONFIG, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.APPLICATIONCONFIG, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder clusterConfigActions(ClusterConfigAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.CLUSTERCONFIG, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.CLUSTERCONFIG, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder topicActions(String topic, TopicAction... actions) {
-      accessedResources.add(new SingleResourceAccess(topic, Resource.TOPIC, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(topic, ResourceType.TOPIC, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder consumerGroupActions(String consumerGroup, ConsumerGroupAction... actions) {
-      accessedResources.add(new SingleResourceAccess(consumerGroup, Resource.CONSUMER, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(consumerGroup, ResourceType.CONSUMER, List.of(actions)));
       return this;
     }
 
-    public AccessContextBuilder connectActions(String connect, ConnectAction... actions) {
-      accessedResources.add(new SingleResourceAccess(connect, Resource.CONNECT, List.of(actions)));
+    public AccessContextBuilder connectActions(String connectCluster, ConnectAction... actions) {
+      accessedResources.add(new SingleResourceAccess(connectCluster, ResourceType.CONNECT, List.of(actions)));
+      return this;
+    }
+
+    public AccessContextBuilder connectorActions(String connector, String connectCluster, ConnectorAction... actions) {
+      accessedResources.add(new SingleResourceAccess(connector, ResourceType.CONNECTOR, List.of(actions),
+          new ResourceParent(connectCluster, ResourceType.CONNECT)));
       return this;
     }
 
     public AccessContextBuilder schemaActions(String schema, SchemaAction... actions) {
-      accessedResources.add(new SingleResourceAccess(schema, Resource.SCHEMA, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(schema, ResourceType.SCHEMA, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder schemaGlobalCompatChange() {
-      accessedResources.add(new SingleResourceAccess(Resource.SCHEMA, List.of(MODIFY_GLOBAL_COMPATIBILITY)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.SCHEMA, List.of(MODIFY_GLOBAL_COMPATIBILITY)));
       return this;
     }
 
     public AccessContextBuilder ksqlActions(KsqlAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.KSQL, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.KSQL, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder aclActions(AclAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.ACL, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.ACL, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder auditActions(AuditAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.AUDIT, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.AUDIT, List.of(actions)));
       return this;
     }
 
     public AccessContextBuilder clientQuotaActions(ClientQuotaAction... actions) {
-      accessedResources.add(new SingleResourceAccess(Resource.CLIENT_QUOTAS, List.of(actions)));
+      accessedResources.add(new SingleResourceAccess(ResourceType.CLIENT_QUOTAS, List.of(actions)));
       return this;
     }
 

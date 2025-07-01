@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.kafbat.ui.exception.CustomBaseException;
 import io.kafbat.ui.exception.ValidationException;
 import io.kafbat.ui.model.rbac.AccessContext;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.permission.PermissibleAction;
 import java.util.Collection;
 import java.util.List;
@@ -14,12 +14,12 @@ import lombok.SneakyThrows;
 import org.springframework.security.access.AccessDeniedException;
 
 record AuditRecord(String timestamp,
-                   String username,
-                   String clusterName,
-                   List<AuditResource> resources,
-                   String operation,
-                   Object operationParams,
-                   OperationResult result) {
+    String username,
+    String clusterName,
+    List<AuditResource> resources,
+    String operation,
+    Object operationParams,
+    OperationResult result) {
 
   static final JsonMapper MAPPER = new JsonMapper();
 
@@ -32,16 +32,17 @@ record AuditRecord(String timestamp,
     return MAPPER.writeValueAsString(this);
   }
 
-  record AuditResource(Resource type, @Nullable Object id, boolean alter, List<String> accessType) {
+  record AuditResource(ResourceType type, @Nullable Object id, boolean alter, List<String> accessType, String path) {
 
-    private static AuditResource create(Collection<PermissibleAction> actions, Resource type, @Nullable Object id) {
+    private static AuditResource create(Collection<PermissibleAction> actions, ResourceType type, @Nullable Object id,
+        String path) {
       boolean isAlter = actions.stream().anyMatch(PermissibleAction::isAlter);
-      return new AuditResource(type, id, isAlter, actions.stream().map(PermissibleAction::name).toList());
+      return new AuditResource(type, id, isAlter, actions.stream().map(PermissibleAction::name).toList(), path);
     }
 
     static List<AuditResource> getAccessedResources(AccessContext ctx) {
       return ctx.accessedResources().stream()
-          .map(r -> create(r.requestedActions(), r.resourceType(), r.resourceId()))
+          .map(r -> create(r.requestedActions(), r.resourceType(), r.resourceId(), r.path()))
           .toList();
     }
   }

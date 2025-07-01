@@ -259,36 +259,6 @@ class AccessControlServiceRbacEnabledTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void isConnectAccessible_connectDto() {
-    withSecurityContext(() -> {
-      when(user.groups()).thenReturn(List.of(DEV_ROLE));
-      ConnectDTO connectDto = new ConnectDTO()
-          .name(CONNECT_NAME);
-      Mono<Boolean> consumerGroupAccessibleMono =
-          accessControlService.isConnectAccessible(connectDto, DEV_CLUSTER);
-      StepVerifier.create(consumerGroupAccessibleMono)
-          .expectNext(true)
-          .expectComplete()
-          .verify();
-    });
-  }
-
-  @Test
-  void isConnectAccessible_connectDto_notAccessible() {
-    withSecurityContext(() -> {
-      when(user.groups()).thenReturn(List.of(DEV_ROLE));
-      ConnectDTO connectDto = new ConnectDTO()
-          .name("SOME OTHER CONNECT");
-      Mono<Boolean> consumerGroupAccessibleMono =
-          accessControlService.isConnectAccessible(connectDto, DEV_CLUSTER);
-      StepVerifier.create(consumerGroupAccessibleMono)
-          .expectNext(false)
-          .expectComplete()
-          .verify();
-    });
-  }
-
-  @Test
   void testGetRoles() {
     List<Role> roles = accessControlService.getRoles();
     assertThat(roles).hasSize(2)

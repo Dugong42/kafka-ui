@@ -6,7 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.kafbat.ui.AbstractIntegrationTest;
 import io.kafbat.ui.model.TopicCreationDTO;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +55,7 @@ class AuditIntegrationTest extends AbstractIntegrationTest {
               try {
                 AuditRecord record = jsonMapper.readValue(kafkaRecord.value(), AuditRecord.class);
                 assertThat(record.operation()).isEqualTo("createTopic");
-                assertThat(record.resources()).map(AuditRecord.AuditResource::type).contains(Resource.TOPIC);
+                assertThat(record.resources()).map(AuditRecord.AuditResource::type).contains(ResourceType.TOPIC);
                 assertThat(record.result().success()).isTrue();
                 assertThat(record.timestamp()).isNotBlank();
                 assertThat(record.clusterName()).isEqualTo(LOCAL);

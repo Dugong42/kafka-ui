@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.Permission;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.Subject;
 import io.kafbat.ui.model.rbac.permission.ConnectAction;
@@ -44,7 +44,7 @@ public class MockedRbacUtils {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission applicationConfigPerm = new Permission();
-    applicationConfigPerm.setResource(Resource.APPLICATIONCONFIG.name());
+    applicationConfigPerm.setResource(ResourceType.APPLICATIONCONFIG.name());
     applicationConfigPerm.setActions(List.of("all"));
     List<Permission> permissions = List.of(
         applicationConfigPerm
@@ -69,22 +69,22 @@ public class MockedRbacUtils {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission topicViewPermission = new Permission();
-    topicViewPermission.setResource(Resource.TOPIC.name());
+    topicViewPermission.setResource(ResourceType.TOPIC.name());
     topicViewPermission.setActions(List.of(TopicAction.VIEW.name()));
     topicViewPermission.setValue(TOPIC_NAME);
 
     Permission consumerGroupPermission = new Permission();
-    consumerGroupPermission.setResource(Resource.CONSUMER.name());
+    consumerGroupPermission.setResource(ResourceType.CONSUMER.name());
     consumerGroupPermission.setActions(List.of(ConsumerGroupAction.VIEW.name()));
     consumerGroupPermission.setValue(CONSUMER_GROUP_NAME);
 
     Permission schemaPermission = new Permission();
-    schemaPermission.setResource(Resource.SCHEMA.name());
+    schemaPermission.setResource(ResourceType.SCHEMA.name());
     schemaPermission.setActions(List.of(SchemaAction.VIEW.name()));
     schemaPermission.setValue(SCHEMA_NAME);
 
     Permission connectPermission = new Permission();
-    connectPermission.setResource(Resource.CONNECT.name());
+    connectPermission.setResource(ResourceType.CONNECT.name());
     connectPermission.setActions(List.of(ConnectAction.VIEW.name()));
     connectPermission.setValue(CONNECT_NAME);
 

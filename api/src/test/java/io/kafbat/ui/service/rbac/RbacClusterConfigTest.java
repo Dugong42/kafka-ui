@@ -8,7 +8,7 @@ import io.kafbat.ui.config.auth.RbacUser;
 import io.kafbat.ui.config.auth.RoleBasedAccessControlProperties;
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.Permission;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.permission.ClusterConfigAction;
 import java.util.List;
@@ -96,7 +96,7 @@ class RbacClusterConfigTest extends AbstractIntegrationTest {
     role.setClusters(List.of(".*")); // setting role for any cluster
 
     Permission permission = new Permission();
-    permission.setResource(Resource.CLUSTERCONFIG.name());
+    permission.setResource(ResourceType.CLUSTERCONFIG.name());
     permission.setActions(List.of("all"));
 
     List<Permission> permissions = List.of(

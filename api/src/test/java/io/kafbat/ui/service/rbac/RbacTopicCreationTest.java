@@ -8,7 +8,7 @@ import io.kafbat.ui.config.auth.RbacUser;
 import io.kafbat.ui.config.auth.RoleBasedAccessControlProperties;
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.Permission;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.Subject;
 import io.kafbat.ui.model.rbac.permission.TopicAction;
@@ -124,7 +124,7 @@ class RbacTopicCreationTest extends AbstractIntegrationTest {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission testTopicsPermission = new Permission();
-    testTopicsPermission.setResource(Resource.TOPIC.name());
+    testTopicsPermission.setResource(ResourceType.TOPIC.name());
     testTopicsPermission.setActions(List.of(
         TopicAction.VIEW.name(),
         TopicAction.CREATE.name(),
@@ -136,7 +136,7 @@ class RbacTopicCreationTest extends AbstractIntegrationTest {
     testTopicsPermission.setValue("test-.*");
 
     Permission notPrefixedTopicPermission = new Permission();
-    notPrefixedTopicPermission.setResource(Resource.TOPIC.name());
+    notPrefixedTopicPermission.setResource(ResourceType.TOPIC.name());
     notPrefixedTopicPermission.setActions(List.of(
         TopicAction.VIEW.name(),
         TopicAction.MESSAGES_READ.name(),

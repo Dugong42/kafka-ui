@@ -8,7 +8,7 @@ import io.kafbat.ui.config.auth.RbacUser;
 import io.kafbat.ui.config.auth.RoleBasedAccessControlProperties;
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.Permission;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.Subject;
 import io.kafbat.ui.model.rbac.permission.AclAction;
@@ -182,7 +182,7 @@ class RbacClusterMistakenTest extends AbstractIntegrationTest {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission permission = new Permission();
-    permission.setResource(Resource.ACL.name());
+    permission.setResource(ResourceType.ACL.name());
     permission.setActions(List.of(AclAction.VIEW.name()));
 
     List<Permission> permissions = List.of(
@@ -203,7 +203,7 @@ class RbacClusterMistakenTest extends AbstractIntegrationTest {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission permission = new Permission();
-    permission.setResource(Resource.ACL.name());
+    permission.setResource(ResourceType.ACL.name());
     permission.setActions(List.of(AclAction.VIEW.name(), AclAction.EDIT.name()));
 
     List<Permission> permissions = List.of(

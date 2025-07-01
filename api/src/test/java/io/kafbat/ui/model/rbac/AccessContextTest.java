@@ -50,12 +50,12 @@ class AccessContextTest {
     @Test
     void allowsAccessForResourceWithNameIfUserHasAllNeededPermissions() {
       SingleResourceAccess sra =
-          new SingleResourceAccess("test_topic123", Resource.TOPIC, List.of(TopicAction.VIEW, TopicAction.EDIT));
+          new SingleResourceAccess("test_topic123", ResourceType.TOPIC, List.of(TopicAction.VIEW, TopicAction.EDIT));
 
       var allowed = sra.isAccessible(
           List.of(
-              permission(Resource.TOPIC, "test_topic.*", TopicAction.EDIT),
-              permission(Resource.TOPIC, "test.*", TopicAction.VIEW)));
+              permission(ResourceType.TOPIC, "test_topic.*", TopicAction.EDIT),
+              permission(ResourceType.TOPIC, "test.*", TopicAction.VIEW)));
 
       assertThat(allowed).isTrue();
     }
@@ -63,13 +63,13 @@ class AccessContextTest {
     @Test
     void deniesAccessForResourceWithNameIfUserHasSomePermissionsMissing() {
       SingleResourceAccess sra =
-          new SingleResourceAccess("test_topic123", Resource.TOPIC,
+          new SingleResourceAccess("test_topic123", ResourceType.TOPIC,
               List.of(TopicAction.VIEW, TopicAction.MESSAGES_DELETE));
 
       var allowed = sra.isAccessible(
           List.of(
-              permission(Resource.TOPIC, "test_topic.*", TopicAction.EDIT),
-              permission(Resource.TOPIC, "test.*", TopicAction.VIEW)));
+              permission(ResourceType.TOPIC, "test_topic.*", TopicAction.EDIT),
+              permission(ResourceType.TOPIC, "test.*", TopicAction.VIEW)));
 
       assertThat(allowed).isFalse();
     }
@@ -77,11 +77,11 @@ class AccessContextTest {
     @Test
     void allowsAccessForResourceWithoutNameIfUserHasAllNeededPermissions() {
       SingleResourceAccess sra =
-          new SingleResourceAccess(Resource.CLUSTERCONFIG, List.of(ClusterConfigAction.VIEW));
+          new SingleResourceAccess(ResourceType.CLUSTERCONFIG, List.of(ClusterConfigAction.VIEW));
 
       var allowed = sra.isAccessible(
           List.of(
-              permission(Resource.CLUSTERCONFIG, null, ClusterConfigAction.VIEW, ClusterConfigAction.EDIT)));
+              permission(ResourceType.CLUSTERCONFIG, null, ClusterConfigAction.VIEW, ClusterConfigAction.EDIT)));
 
       assertThat(allowed).isTrue();
     }
@@ -89,16 +89,16 @@ class AccessContextTest {
     @Test
     void deniesAccessForResourceWithoutNameIfUserHasAllNeededPermissions() {
       SingleResourceAccess sra =
-          new SingleResourceAccess(Resource.CLUSTERCONFIG, List.of(ClusterConfigAction.EDIT));
+          new SingleResourceAccess(ResourceType.CLUSTERCONFIG, List.of(ClusterConfigAction.EDIT));
 
       var allowed = sra.isAccessible(
           List.of(
-              permission(Resource.CLUSTERCONFIG, null, ClusterConfigAction.VIEW)));
+              permission(ResourceType.CLUSTERCONFIG, null, ClusterConfigAction.VIEW)));
 
       assertThat(allowed).isFalse();
     }
 
-    private Permission permission(Resource res, @Nullable String namePattern, PermissibleAction... actions) {
+    private Permission permission(ResourceType res, @Nullable String namePattern, PermissibleAction... actions) {
       Permission p = new Permission();
       p.setResource(res.name());
       p.setActions(Stream.of(actions).map(PermissibleAction::name).toList());

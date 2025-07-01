@@ -126,9 +126,9 @@ class AccessControlServiceRbacDisabledTest extends AbstractIntegrationTest {
   void isSchemaAccessible() {
     withSecurityContext(() -> {
       when(user.groups()).thenReturn(List.of(DEV_ROLE));
-      Mono<Boolean> consumerGroupAccessibleMono =
+      Mono<Boolean> schemaAccessibleMono =
           accessControlService.isSchemaAccessible(SCHEMA_NAME, PROD_CLUSTER);
-      StepVerifier.create(consumerGroupAccessibleMono)
+      StepVerifier.create(schemaAccessibleMono)
           .expectNext(true)
           .expectComplete()
           .verify();
@@ -139,24 +139,9 @@ class AccessControlServiceRbacDisabledTest extends AbstractIntegrationTest {
   void isConnectAccessible() {
     withSecurityContext(() -> {
       when(user.groups()).thenReturn(List.of(DEV_ROLE));
-      Mono<Boolean> consumerGroupAccessibleMono =
+      Mono<Boolean> connectAccessibleMono =
           accessControlService.isConnectAccessible(CONNECT_NAME, PROD_CLUSTER);
-      StepVerifier.create(consumerGroupAccessibleMono)
-          .expectNext(true)
-          .expectComplete()
-          .verify();
-    });
-  }
-
-  @Test
-  void isConnectAccessibleDto() {
-    withSecurityContext(() -> {
-      when(user.groups()).thenReturn(List.of(DEV_ROLE));
-      ConnectDTO connectDto = new ConnectDTO()
-          .name(CONNECT_NAME);
-      Mono<Boolean> consumerGroupAccessibleMono =
-          accessControlService.isConnectAccessible(connectDto, PROD_CLUSTER);
-      StepVerifier.create(consumerGroupAccessibleMono)
+      StepVerifier.create(connectAccessibleMono)
           .expectNext(true)
           .expectComplete()
           .verify();

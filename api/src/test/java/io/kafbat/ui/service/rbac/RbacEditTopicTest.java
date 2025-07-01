@@ -8,7 +8,7 @@ import io.kafbat.ui.config.auth.RbacUser;
 import io.kafbat.ui.config.auth.RoleBasedAccessControlProperties;
 import io.kafbat.ui.model.rbac.AccessContext;
 import io.kafbat.ui.model.rbac.Permission;
-import io.kafbat.ui.model.rbac.Resource;
+import io.kafbat.ui.model.rbac.ResourceType;
 import io.kafbat.ui.model.rbac.Role;
 import io.kafbat.ui.model.rbac.Subject;
 import io.kafbat.ui.model.rbac.permission.TopicAction;
@@ -117,7 +117,7 @@ class RbacEditTopicTest extends AbstractIntegrationTest {
     sub.setValue("kafbat.group");
     role.setSubjects(List.of(sub));
     Permission topicPermissionTestPrefix = new Permission();
-    topicPermissionTestPrefix.setResource(Resource.TOPIC.name());
+    topicPermissionTestPrefix.setResource(ResourceType.TOPIC.name());
     topicPermissionTestPrefix.setActions(List.of(
         TopicAction.VIEW.name(),
         TopicAction.MESSAGES_READ.name(),

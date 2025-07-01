@@ -186,15 +186,10 @@ public class KafkaConnectController extends AbstractController implements KafkaC
 
   @Override
   public Mono<ResponseEntity<Void>> updateConnectorState(String clusterName, String connectName,
-      String connectorName,
-      ConnectorActionDTO action,
-      ServerWebExchange exchange) {
-    ConnectorAction[] connectorActions;
-    if (RESTART_ACTIONS.contains(action)) {
-      connectorActions = new ConnectorAction[] { ConnectorAction.VIEW, ConnectorAction.RESTART };
-    } else {
-      connectorActions = new ConnectorAction[] { ConnectorAction.VIEW, ConnectorAction.EDIT };
-    }
+                                                         String connectorName,
+                                                         ConnectorActionDTO action,
+                                                         ServerWebExchange exchange) {
+    ConnectorAction[] connectorActions= new ConnectorAction[] {ConnectorAction.VIEW, ConnectorAction.OPERATE};
 
     var context = AccessContext.builder()
         .cluster(clusterName)
@@ -234,7 +229,7 @@ public class KafkaConnectController extends AbstractController implements KafkaC
 
     var context = AccessContext.builder()
         .cluster(clusterName)
-        .connectorActions(connectorName, connectName, ConnectorAction.VIEW, ConnectorAction.RESTART)
+        .connectorActions(connectorName, connectName, ConnectorAction.VIEW, ConnectorAction.OPERATE)
         .operationName("restartConnectorTask")
         .operationParams(Map.of(CONNECTOR_NAME, connectorName))
         .build();

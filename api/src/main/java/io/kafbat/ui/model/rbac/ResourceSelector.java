@@ -22,6 +22,14 @@ public abstract class ResourceSelector {
   @Nullable
   PermissionParent parent;
 
+  public void setResource(String resourceType) {
+    this.resourceType = ResourceType.fromString(resourceType.toUpperCase());
+  }
+
+  public String getResource() {
+    return this.resourceType.toString();
+  }
+  
   public boolean matches(Resource resource) {
     return resource != null
         && this.matchesResource(resource)

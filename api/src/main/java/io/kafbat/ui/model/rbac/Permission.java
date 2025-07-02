@@ -21,14 +21,6 @@ public class Permission extends ResourceSelector {
   List<String> actions;
   transient List<PermissibleAction> parsedActions; // includes all dependant actions
 
-  public void setResource(String resourceType) {
-    this.resourceType = ResourceType.fromString(resourceType.toUpperCase());
-  }
-
-  public String getResource() {
-    return this.resourceType.toString();
-  }
-
   @Override
   public void validate() {
     Preconditions.checkNotNull(resourceType, "resource cannot be null");

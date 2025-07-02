@@ -87,9 +87,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
           onClick={resumeConnectorHandler}
           disabled={isMutating}
           permission={{
-            resource: ResourceType.CONNECT,
-            action: Action.EDIT,
-            value: connect,
+            resource: ResourceType.CONNECTOR,
+            action: Action.OPERATE,
+            value: name,
           }}
         >
           Resume
@@ -100,9 +100,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
           onClick={pauseConnectorHandler}
           disabled={isMutating}
           permission={{
-            resource: ResourceType.CONNECT,
-            action: Action.EDIT,
-            value: connect,
+            resource: ResourceType.CONNECTOR,
+            action: Action.OPERATE,
+            value: name,
           }}
         >
           Pause
@@ -113,9 +113,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
           onClick={stopConnectorHandler}
           disabled={isMutating}
           permission={{
-            resource: ResourceType.CONNECT,
-            action: Action.EDIT,
-            value: connect,
+            resource: ResourceType.CONNECTOR,
+            action: Action.OPERATE,
+            value: name,
           }}
         >
           Stop
@@ -125,9 +125,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
         onClick={restartConnectorHandler}
         disabled={isMutating}
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.OPERATE,
-          value: connect,
+          value: name,
         }}
       >
         Restart Connector
@@ -136,9 +136,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
         onClick={restartAllTasksHandler}
         disabled={isMutating}
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.OPERATE,
-          value: connect,
+          value: name,
         }}
       >
         Restart All Tasks
@@ -147,9 +147,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
         onClick={restartFailedTasksHandler}
         disabled={isMutating}
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.OPERATE,
-          value: connect,
+          value: name,
         }}
       >
         Restart Failed Tasks
@@ -159,9 +159,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
         disabled={isMutating || status.state !== ConnectorState.STOPPED}
         danger
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.RESET_OFFSETS,
-          value: connect,
+          value: name,
         }}
       >
         Reset Offsets
@@ -170,9 +170,9 @@ const ActionsCell: React.FC<CellContext<FullConnectorInfo, unknown>> = ({
         onClick={handleDelete}
         danger
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.DELETE,
-          value: connect,
+          value: name,
         }}
       >
         Delete

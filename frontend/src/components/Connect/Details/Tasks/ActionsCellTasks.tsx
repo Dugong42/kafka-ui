@@ -24,9 +24,9 @@ const ActionsCellTasks: React.FC<CellContext<Task, unknown>> = ({ row }) => {
         danger
         confirm="Are you sure you want to restart the task?"
         permission={{
-          resource: ResourceType.CONNECT,
+          resource: ResourceType.CONNECTOR,
           action: Action.OPERATE,
-          value: routerProps.connectName,
+          value: routerProps.connectorName,
         }}
       >
         <span>Restart task</span>

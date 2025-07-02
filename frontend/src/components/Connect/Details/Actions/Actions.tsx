@@ -90,9 +90,9 @@ const Actions: React.FC = () => {
           <ActionDropdownItem
             onClick={pauseConnectorHandler}
             permission={{
-              resource: ResourceType.CONNECT,
+              resource: ResourceType.CONNECTOR,
               action: Action.OPERATE,
-              value: routerProps.connectName,
+              value: routerProps.connectorName,
             }}
           >
             Pause
@@ -102,9 +102,9 @@ const Actions: React.FC = () => {
           <ActionDropdownItem
             onClick={stopConnectorHandler}
             permission={{
-              resource: ResourceType.CONNECT,
+              resource: ResourceType.CONNECTOR,
               action: Action.OPERATE,
-              value: routerProps.connectName,
+              value: routerProps.connectorName,
             }}
           >
             Stop
@@ -115,9 +115,9 @@ const Actions: React.FC = () => {
           <ActionDropdownItem
             onClick={resumeConnectorHandler}
             permission={{
-              resource: ResourceType.CONNECT,
+              resource: ResourceType.CONNECTOR,
               action: Action.OPERATE,
-              value: routerProps.connectName,
+              value: routerProps.connectorName,
             }}
           >
             Resume
@@ -126,9 +126,9 @@ const Actions: React.FC = () => {
         <ActionDropdownItem
           onClick={restartConnectorHandler}
           permission={{
-            resource: ResourceType.CONNECT,
+            resource: ResourceType.CONNECTOR,
             action: Action.OPERATE,
-            value: routerProps.connectName,
+            value: routerProps.connectorName,
           }}
         >
           Restart Connector
@@ -136,9 +136,9 @@ const Actions: React.FC = () => {
         <ActionDropdownItem
           onClick={restartAllTasksHandler}
           permission={{
-            resource: ResourceType.CONNECT,
+            resource: ResourceType.CONNECTOR,
             action: Action.OPERATE,
-            value: routerProps.connectName,
+            value: routerProps.connectorName,
           }}
         >
           Restart All Tasks
@@ -146,9 +146,9 @@ const Actions: React.FC = () => {
         <ActionDropdownItem
           onClick={restartFailedTasksHandler}
           permission={{
-            resource: ResourceType.CONNECT,
+            resource: ResourceType.CONNECTOR,
             action: Action.OPERATE,
-            value: routerProps.connectName,
+            value: routerProps.connectorName,
           }}
         >
           Restart Failed Tasks
@@ -162,9 +162,9 @@ const Actions: React.FC = () => {
           }
           danger
           permission={{
-            resource: ResourceType.CONNECT,
+            resource: ResourceType.CONNECTOR,
             action: Action.RESET_OFFSETS,
-            value: routerProps.connectName,
+            value: routerProps.connectorName,
           }}
         >
           Reset Offsets
@@ -173,9 +173,9 @@ const Actions: React.FC = () => {
           onClick={deleteConnectorHandler}
           danger
           permission={{
-            resource: ResourceType.CONNECT,
+            resource: ResourceType.CONNECTOR,
             action: Action.DELETE,
-            value: routerProps.connectName,
+            value: routerProps.connectorName,
           }}
         >
           Delete

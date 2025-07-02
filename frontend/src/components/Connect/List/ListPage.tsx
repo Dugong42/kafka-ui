@@ -43,7 +43,7 @@ const ListPage: React.FC = () => {
                 disabled={!connects.length}
                 to={clusterConnectorNewRelativePath}
                 permission={{
-                  resource: ResourceType.CONNECT,
+                  resource: ResourceType.CONNECTOR,
                   action: Action.CREATE,
                 }}
               >

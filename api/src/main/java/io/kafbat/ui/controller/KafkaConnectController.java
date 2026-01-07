@@ -87,16 +87,19 @@ public class KafkaConnectController extends AbstractController implements KafkaC
                                                             @Valid Mono<NewConnectorDTO> connector,
                                                             ServerWebExchange exchange) {
 
-    var context = AccessContext.builder()
-        .cluster(clusterName)
-        .connectActions(connectName, ConnectAction.CREATE)
-        .operationName("createConnector")
-        .build();
+    return connector.flatMap(connectorDto -> {
 
-    return validateAccess(context).then(
-        kafkaConnectService.createConnector(getCluster(clusterName), connectName, connector)
-            .map(ResponseEntity::ok)
-    ).doOnEach(sig -> audit(context, sig));
+      var context = AccessContext.builder()
+          .cluster(clusterName)
+          .connectorActions(connectName, connectorDto.getName(), ConnectorAction.CREATE)
+          .operationName("createConnector")
+          .build();
+
+      return validateAccess(context).then(
+          kafkaConnectService.createConnector(getCluster(clusterName), connectName, connector)
+              .map(ResponseEntity::ok)
+      ).doOnEach(sig -> audit(context, sig));
+    });
   }
 
   @Override

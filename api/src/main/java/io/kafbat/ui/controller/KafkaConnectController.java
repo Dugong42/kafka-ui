@@ -50,8 +50,12 @@ public class KafkaConnectController extends AbstractController implements KafkaC
                                                             ServerWebExchange exchange) {
 
     Flux<ConnectDTO> availableConnects = kafkaConnectService.getConnects(
-        getCluster(clusterName), withStats != null ? withStats : false
-        ).filterWhen(dto -> accessControlService.isConnectAccessible(dto, clusterName));
+        getCluster(clusterName), withStats != null ? withStats : false)
+        .filterWhen(dto -> accessControlService.isConnectAccessible(dto, clusterName)
+            || kafkaConnectService.getConnectorNames(getCluster(clusterName), connectName)
+                .filterWhen(
+                    connector -> accessControlService.isConnectorAccessible(connector, connectName, clusterName))
+                .count() > 0);
 
     return Mono.just(ResponseEntity.ok(availableConnects));
   }
